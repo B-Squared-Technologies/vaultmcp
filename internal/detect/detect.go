@@ -204,6 +204,9 @@ func runMixesAlphaAndDigit(run string) bool {
 	return hasDigit && hasAlpha
 }
 
+// dimensionRun matches a WxH size such as an image or video resolution.
+var dimensionRun = regexp.MustCompile(`^\d{1,5}x\d{1,5}$`)
+
 // runIsWordLike reports whether one maximal alphanumeric run reads as
 // identifier/word material rather than key material. Pure letters and pure
 // digits qualify (the separator-joined chains of the 2026-07-30 incident).
@@ -242,7 +245,10 @@ func runIsWordLike(run string) bool {
 		// Pure letters, or pure digits (project numbers, timestamps).
 		return true
 	}
-	return digitClusters == 1 && maxClusterLen <= 5
+	if digitClusters == 1 {
+		return maxClusterLen <= 5
+	}
+	return dimensionRun.MatchString(run)
 }
 
 func isAllowlisted(tok string) bool {

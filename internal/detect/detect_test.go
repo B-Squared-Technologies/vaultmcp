@@ -258,7 +258,7 @@ func TestJSONEscapedNewlineSplitsTokens(t *testing.T) {
 
 func TestBacktickedRepoPathNotFlagged(t *testing.T) {
 	path := "`/images/motorcycles/" + "2025-FE350.webp`"
-	if got := Find("(e.g. "+path+")"); len(got) != 0 {
+	if got := Find("(e.g. " + path + ")"); len(got) != 0 {
 		t.Fatalf("backticked repo path flagged: %+v", got)
 	}
 }
@@ -352,5 +352,32 @@ func TestKindsCoversEveryPattern(t *testing.T) {
 	}
 	if !seen[entropyKind] {
 		t.Errorf("entropy kind %q missing from Kinds()", entropyKind)
+	}
+}
+
+// 2026-12-31: ffmpeg filter arguments carry a WxH size. The size is one run
+// with two digit clusters, so the whole argument was judged key material and
+// rewritten inside a command.
+func TestDimensionArgumentsNotFlagged(t *testing.T) {
+	for _, s := range []string{
+		"showwavespic=" + "s=780" + "x100",
+		"showspectrumpic=" + "s=1600" + "x500:legend=0:" + "scale=log:fscale=log",
+		"scale=1080" + "x1920:" + "force_original_aspect_ratio=decrease",
+	} {
+		if got := Find(s); len(got) != 0 {
+			t.Errorf("Find(%q) = %v, want no matches", s, got)
+		}
+	}
+}
+
+// A size inside a token must not excuse key material next to it.
+func TestDimensionDoesNotHideSecret(t *testing.T) {
+	for _, s := range []string{
+		"s=780" + "x100:" + "k9F2mQ7x" + "R4vT8bW3" + "zL6nP1cY",
+		"780" + "x100" + "k9F2mQ7x" + "R4vT8bW3zL6n",
+	} {
+		if got := Find(s); len(got) == 0 {
+			t.Errorf("Find(%q) found nothing, want the secret", s)
+		}
 	}
 }
